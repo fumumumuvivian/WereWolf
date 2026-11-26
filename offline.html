@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>狼人杀自动法官</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜里压低声音的主持人，克制、清楚、绝不出错
+IDEA: 放在桌子中央的一块夜色石板，一轮月亮随昼夜变化
+PICTURE: 座位圆钮网格本身就是主画面，顶上一轮小月亮
+COLOUR and TYPE: 墨紫黑底、骨白字、血红强调、月光白；Noto Serif SC 标题 + Noto Sans SC 正文
+LAYOUT: 手机优先单列，大按钮，5 列座位 */
+:root{color-scheme:dark;--bg:#160e1b;--panel:#21172a;--panel2:#2b1f36;--line:#3d2d4a;--ink:#efe7da;--mute:#ab9fb4;--blood:#cf3a44;--moon:#ece6cf;--good:#86c1ab}
+html{background:var(--bg)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#2a1a33 0,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 64px}
+h1,h2,.big{font-family:"Noto Serif SC",serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,8vw,44px);font-weight:900}
+h2{font-size:22px;margin:22px 0 10px}
+.big{font-size:clamp(34px,10vw,52px);font-weight:900;text-align:center}
+p{margin:8px 0}.mute{color:var(--mute)}.c{text-align:center}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.top span{flex:1;font-family:"Noto Serif SC",serif;font-weight:700;color:var(--mute)}
+.top button{min-height:40px;padding:0 12px;font-size:14px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.pri{background:var(--blood);border-color:var(--blood);color:#fff;font-weight:700}
+.wide{width:100%;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>button{flex:1 1 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.p{aspect-ratio:1;min-height:0;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--panel2);border-radius:50%}
+.p b{font-size:22px;line-height:1}.p small{font-size:13px;color:var(--mute);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.p.sel{background:var(--moon);color:#160e1b;border-color:var(--moon)}.p.sel small{color:#160e1b}
+.p.dead{text-decoration:line-through;opacity:.3}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-height:42px;font-size:15px}
+.chips .on{background:var(--moon);color:#160e1b;border-color:var(--moon);font-weight:700}
+.rl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.rl .nm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tag.w{color:#ff9aa0;border-color:#7a2b33}.tag.g{color:var(--good);border-color:#2f5a4c}.tag.x{color:#e6b8ff;border-color:#5c3b70}
+.step{display:flex;align-items:center;gap:4px}.step button{min-height:40px;width:40px;padding:0}.step output{width:28px;text-align:center;font-weight:700}
+.total{font-weight:700}.total.bad{color:#ff9aa0}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+label.ck{display:flex;gap:10px;align-items:center;min-height:44px}label.ck input{width:22px;height:22px}
+.card{border:2px solid var(--line);border-radius:22px;padding:26px 18px;text-align:center;background:linear-gradient(160deg,var(--panel2),var(--panel))}
+.card.w{border-color:var(--blood)}.card .big{margin:10px 0}
+.moon{display:block;width:84px;height:84px;margin:8px auto 4px}
+.res{font-family:"Noto Serif SC",serif;font-size:30px;font-weight:900;text-align:center;margin:14px 0}
+.res.w{color:#ff7d86}.res.g{color:var(--good)}
+.msg{background:#2f1b25;border:1px solid #6b2b36;border-radius:12px;padding:12px;margin-top:12px}
+.timer{font-family:"Noto Serif SC",serif;font-size:40px;font-weight:900;text-align:center}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal>div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;max-width:640px;width:100%;max-height:88vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
+ul.log{padding-left:18px;font-size:14px;color:var(--mute)}
+.fade{animation:f .5s ease}@keyframes f{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}}
+@media(max-width:380px){.grid{gap:6px}.p b{font-size:19px}}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+{
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES={
+ wolf:{n:'狼人',t:'wolf',k:'w',d:'每晚和狼队友一起选一名玩家击杀，可以空刀。白天可以自爆，直接进入黑夜。'},
+ wolfbeauty:{n:'狼美人',t:'wolf',k:'w',d:'和狼队一起刀人，之后单独睁眼魅惑一名玩家。狼美人出局时，当前被魅惑的玩家随之殉情。不能自爆。'},
+ wolfking:{n:'狼王',t:'wolf',k:'w',d:'被刀或被放逐出局时可以开枪带走一名玩家；被毒、自爆、决斗或殉情不能开枪。'},
+ whitewolf:{n:'白狼王',t:'wolf',k:'w',d:'白天可以自爆，并带走一名玩家。'},
+ gargoyle:{n:'石像鬼',t:'wolf',k:'w',d:'不和狼队见面，也不参与刀人。每晚查验一名玩家的具体身份。其他狼人全部出局后，由你在夜里刀人。不能自爆。'},
+ seer:{n:'预言家',t:'good',k:'g',d:'每晚查验一名玩家，得知他是好人还是狼人。'},
+ witch:{n:'女巫',t:'good',k:'g',d:'一瓶解药、一瓶毒药，每晚最多用一瓶。解药救当晚被刀的人，毒药毒死一名玩家。解药用掉后不再告知刀口。'},
+ hunter:{n:'猎人',t:'good',k:'g',d:'被刀或被放逐出局时可以开枪带走一名玩家；被毒或殉情不能开枪。'},
+ guard:{n:'守卫',t:'good',k:'g',d:'每晚守护一名玩家使其不被狼刀；可以守自己，不能连续两晚守同一人。同守同救也会死。'},
+ idiot:{n:'白痴',t:'good',k:'g',d:'被放逐时翻牌免死，之后留在场上但失去投票权。'},
+ knight:{n:'骑士',t:'good',k:'g',d:'白天可翻牌决斗一名玩家：对方是狼，狼出局并立即进入黑夜；对方是好人，骑士出局。每局一次。'},
+ gravekeeper:{n:'守墓人',t:'good',k:'g',d:'从第二晚起，每晚得知上一个白天被放逐的玩家是好人还是狼人。'},
+ cupid:{n:'丘比特',t:'good',k:'g',d:'第一晚连两名玩家成为情侣（可以连自己）。一方出局另一方殉情。若情侣是一狼一好人，情侣和丘比特变成第三方，要活到最后才算赢。'},
+ villager:{n:'平民',t:'good',k:'v',d:'没有技能，夜里全程闭眼。白天靠发言和投票找出狼人。'}
+};
+const ORDER=Object.keys(ROLES);
+const PRESETS={
+ '狼美人骑士':{wolf:4,wolfbeauty:1,seer:1,witch:1,hunter:1,guard:1,knight:1,villager:5},
+ '石像鬼守墓人':{wolf:4,gargoyle:1,seer:1,witch:1,hunter:1,guard:1,gravekeeper:1,villager:5},
+ '丘比特狼王':{wolf:4,wolfking:1,seer:1,witch:1,hunter:1,guard:1,cupid:1,villager:5},
+ '白狼王守卫白痴':{wolf:4,whitewolf:1,seer:1,witch:1,hunter:1,guard:1,idiot:1,villager:5}
+};
+const CAUSE={kill:'夜里被刀',poison:'被毒',vote:'被放逐',love:'情侣殉情',charm:'魅惑殉情',shot:'被开枪带走',explode:'自爆',duel:'决斗',boom:'被白狼王带走',manual:'主持手动'};
+const fresh=()=>({phase:'setup',n:15,preset:'狼美人骑士',counts:{...PRESETS['狼美人骑士']},custom:[],rules:{selfSave:false,tucheng:false,voice:true},namesText:''});
+let S;try{S=JSON.parse(localStorage.getItem('wwhost'))||fresh()}catch(e){S=fresh()}
+let U={sel:[],max:1};let tok=0;let tInt=null;
+const save=()=>{try{localStorage.setItem('wwhost',JSON.stringify(S))}catch(e){}};
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const key=i=>S.roles[i];
+const role=k=>ROLES[k]||S.custom.find(c=>c.id===k)||{n:'?',t:'good',k:'v',d:''};
+const R=i=>role(key(i));
+const nm=i=>`${i+1}号${S.names[i]?' '+S.names[i]:''}`;
+const seats=f=>S.roles.map((_,i)=>i).filter(f);
+const aliveOf=k=>seats(i=>S.alive[i]&&key(i)===k);
+const has=k=>S.roles.includes(k);
+const pack=()=>seats(i=>S.alive[i]&&R(i).t==='wolf'&&key(i)!=='gargoyle');
+const isWolfCheck=i=>{const r=R(i);return r.seer?r.seer==='wolf':r.t==='wolf'};
+const list=a=>a.map(i=>esc(nm(i))).join('、');
+function say(t){if(!S.rules.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.92;speechSynthesis.speak(u)}catch(e){}}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator();o.frequency.value=660;o.connect(a.destination);o.start();o.stop(a.currentTime+.5)}catch(e){}}
+const later=(ms,fn)=>{const t=++tok;setTimeout(()=>{if(t===tok)fn()},ms)};
+const log=t=>S.log.push(t);
+const when=()=>S.phase==='night'?`第${S.night}夜`:`第${S.night}天`;
+const moon=day=>`<svg class="moon" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="mg" cx=".4" cy=".35"><stop offset="0" stop-color="#fffbe9"/><stop offset="1" stop-color="${day?'#f3c98a':'#cfc6a8'}"/></radialGradient><mask id="mm"><rect width="100" height="100" fill="#fff"/>${day?'':'<circle cx="64" cy="40" r="30" fill="#000"/>'}</mask></defs><circle cx="50" cy="50" r="34" fill="url(#mg)" mask="url(#mm)"/></svg>`;
+
+function grid(can,max){U.max=max||1;return `<div class="grid">${S.roles.map((_,i)=>{const ok=can(i);return `<button class="p${S.alive[i]?'':' dead'}${U.sel.includes(i)?' sel':''}" data-act="pick" data-v="${i}"${ok?'':' disabled'} aria-label="${i+1}号"><b>${i+1}</b><small>${esc(S.names[i]||'')}</small></button>`}).join('')}</div>`}
+const btn=(act,label,cls='',dis=false,v='')=>`<button class="${cls}" data-act="${act}" data-v="${esc(v)}"${dis?' disabled':''}>${label}</button>`;
+const top=()=>`<div class="top"><span>狼人杀 · 自动法官</span>${btn('voice','语音：'+(S.rules.voice?'开':'关'))}${btn('god','上帝视角')}${btn('restart','重开')}</div>`;
+
+/* ---------- 设置 ---------- */
+function vSetup(){
+ const rows=[...ORDER.map(k=>[k,ROLES[k]]),...S.custom.map(c=>[c.id,c])];
+ const total=rows.reduce((a,[k])=>a+(S.counts[k]||0),0);
+ const tag=r=>r.t==='wolf'?'<span class="tag w">狼人</span>':r.t==='third'?'<span class="tag x">第三方</span>':`<span class="tag g">${r.k==='v'?'平民':'神职'}</span>`;
+ return `<h1>狼人杀自动法官</h1><p class="mute">一台手机放在桌子中间：轮流传着看身份，夜里用语音叫醒各身份，天亮自动公布结果。</p>
+ <div class="panel"><h2 style="margin-top:0">人数</h2><div class="step">${btn('n','−','',false,'-1')}<output>${S.n}</output>${btn('n','+','',false,'1')}<span class="mute" style="margin-left:8px">人</span></div>
+ <h2>板子</h2><div class="chips">${Object.keys(PRESETS).map(p=>`<button class="${S.preset===p?'on':''}" data-act="preset" data-v="${p}">${p}</button>`).join('')}</div>
+ <p class="mute">预设都是 15 人（5狼 5神 5民）。动物园等其他板子：在下面调整数量，或添加自定义身份。</p>
+ <div class="rl" style="margin-top:12px">${rows.map(([k,r])=>`<div class="nm">${esc(r.n)} ${tag(r)}${S.custom.some(c=>c.id===k)?btn('delc','删除','',false,k).replace('<button','<button style="min-height:36px;font-size:13px"'):''}</div><div class="step">${btn('cnt','−','',!(S.counts[k]>0),k+'|-1')}<output>${S.counts[k]||0}</output>${btn('cnt','+','',false,k+'|1')}</div>`).join('')}</div>
+ <p class="total ${total===S.n?'':'bad'}">已选 ${total} / ${S.n} 张${total===S.n?'':'（数量要等于人数）'}</p></div>
+ <details class="panel"><summary>添加自定义身份（动物园等花板子用）</summary>
+ <p class="mute">自定义身份会在夜里被叫醒、选一名玩家，程序记录到日志里；效果由大家按规则口头执行，必要时用白天的“手动”调整生死。</p>
+ <input id="cn" placeholder="身份名，例如：乌鸦" maxlength="8">
+ <div class="row"><select id="ct"><option value="g">好人·神职</option><option value="v">好人·平民</option><option value="w">狼人阵营（和狼队一起睁眼）</option><option value="x">第三方</option></select>
+ <select id="cs"><option value="">被预言家验：按阵营</option><option value="good">被验为好人</option><option value="wolf">被验为狼人</option></select></div>
+ <label class="ck"><input type="checkbox" id="cw" checked> 夜里需要睁眼行动</label>
+ <label class="ck"><input type="checkbox" id="cf"> 只在第一晚睁眼</label>
+ <textarea id="cd" rows="2" placeholder="技能说明（发牌时显示给本人看）"></textarea>
+ ${btn('addc','添加这个身份','wide')}</details>
+ <details class="panel"><summary>规则选项</summary>
+ <label class="ck"><input type="checkbox" data-rule="selfSave"${S.rules.selfSave?' checked':''}> 女巫可以自救</label>
+ <label class="ck"><input type="checkbox" data-rule="tucheng"${S.rules.tucheng?' checked':''}> 屠城（狼人要杀光所有好人才赢；默认屠边）</label>
+ <label class="ck"><input type="checkbox" data-rule="voice"${S.rules.voice?' checked':''}> 语音播报</label></details>
+ <details class="panel"><summary>玩家名字（可选，按座位顺序每行一个）</summary><textarea id="names" rows="6">${esc(S.namesText)}</textarea></details>
+ <details class="panel"><summary>本局身份说明</summary>${rows.filter(([k])=>S.counts[k]>0).map(([k,r])=>`<p><b>${esc(r.n)}</b>：${esc(r.d||'（无说明）')}</p>`).join('')}</details>
+ ${btn('start','开始发牌','pri wide',total!==S.n||!rows.some(([k,r])=>r.t==='wolf'&&S.counts[k]>0))}`;
+}
+
+/* ---------- 发牌 ---------- */
+function vDeal(){
+ if(!S.show)return `${top()}<div class="c fade"><p class="mute">发牌 ${S.di+1} / ${S.n}</p><p class="big" style="margin:28px 0">请把手机交给<br>${esc(nm(S.di))}</p><p class="mute">其他人不要看屏幕</p>${btn('reveal',`我是 ${S.di+1} 号，看身份`,'pri wide')}</div>`;
+ const r=R(S.di);
+ return `${top()}<div class="card fade ${r.t==='wolf'?'w':''}"><p class="mute">${esc(nm(S.di))}，你的身份是</p><p class="big">${esc(r.n)}</p><p>${r.t==='wolf'?'狼人阵营':r.t==='third'?'第三方':'好人阵营'}</p><p class="mute">${esc(r.d||'')}</p></div>${btn('hide','记住了，盖上并传给下一位','pri wide')}`;
+}
+function vReady(){return `${top()}<div class="c fade">${moon()}<p class="big">身份发完了</p><p>大家坐好，把手机放在桌子中间、调大音量。<br>第一个白天开始前可以先竞选警长（在白天页面记录结果）。</p>${btn('night','天黑请闭眼','pri wide')}</div>`}
+
+/* ---------- 夜晚 ---------- */
+function buildSteps(n){
+ const st=[],p=(k,r)=>st.push({k,r});
+ if(n===1&&has('cupid')){p('cupid','丘比特');p('lovers','情侣')}
+ if(has('guard'))p('guard','守卫');
+ p('wolves','狼人');
+ if(has('wolfbeauty'))p('beauty','狼美人');
+ if(has('witch'))p('witch','女巫');
+ if(has('seer'))p('seer','预言家');
+ if(has('gargoyle'))p('gargoyle','石像鬼');
+ if(has('gravekeeper')&&n>1)p('gravekeeper','守墓人');
+ S.custom.forEach(c=>{if(c.wake&&c.t!=='wolf'&&has(c.id)&&(!c.first||n===1))p('c:'+c.id,c.n)});
+ if(has('hunter'))p('hunter','猎人');
+ if(has('wolfking'))p('wolfking','狼王');
+ return st;
+}
+const PROMPT={cupid:'请选择两名玩家连成情侣',lovers:'请看屏幕，确认你们是情侣',guard:'请选择今晚要守护的玩家',wolves:'请互相确认队友，选择今晚要击杀的玩家',beauty:'请选择今晚要魅惑的玩家',witch:'请看屏幕决定是否用药',seer:'请选择要查验的玩家',gargoyle:'请选择要查验的玩家',gravekeeper:'请看屏幕',hunter:'请看屏幕确认你的开枪状态',wolfking:'请看屏幕确认你的开枪状态'};
+function real(st){
+ if(st.k==='lovers')return !!S.lovers;
+ if(st.k==='wolves')return pack().length>0;
+ if(st.k==='beauty')return aliveOf('wolfbeauty').length>0;
+ if(st.k.startsWith('c:'))return aliveOf(st.k.slice(2)).length>0;
+ return aliveOf(st.k).length>0;
+}
+function startNight(){
+ if(tInt){clearInterval(tInt);tInt=null}
+ S.lastExiled=S.exiledToday??null;S.exiledToday=null;S.shots=[];S.msg='';
+ S.night++;S.tn={kill:null,guard:null,save:false,poison:null};S.steps=buildSteps(S.night);S.si=-1;S.phase='night';S.nstage='dark';
+ U={sel:[],max:1};say('天黑请闭眼');render();later(5000,nextStep);
+}
+function nextStep(){
+ S.si++;U={sel:[],max:1};
+ if(S.si>=S.steps.length)return dawn();
+ const st=S.steps[S.si];st.fake=!real(st);S.nstage='step';
+ say(`${st.r}请睁眼。`+(st.fake?'':(PROMPT[st.k]||'请看屏幕行动')));render();
+ if(st.fake)later(6000+rnd(3000),finishStep);
+}
+function finishStep(){const st=S.steps[S.si];U={sel:[],max:1};S.nstage='closing';say(`${st.r}请闭眼`);render();later(3500,nextStep)}
+function dawn(){
+ const d=[],{kill,guard,save,poison}=S.tn;
+ if(kill!=null){const g=guard===kill;if(g===save)die(kill,'kill',d)}
+ if(poison!=null)die(poison,'poison',d);
+ S.lastGuard=guard;S.recent=d.sort((a,b)=>a-b);S.phase='day';S.dayOver=false;S.mode='vote';U={sel:[],max:1};
+ const t=d.length?`天亮了。昨晚${d.map(i=>i+1+'号').join('、')}出局。`:'天亮了。昨晚是平安夜。';
+ S.msg=d.length?`昨晚出局：${d.map(i=>nm(i)).join('、')}`:'昨晚是平安夜';
+ say(t);checkWin();render();
+}
+function die(i,cause,d){
+ if(!S.alive[i])return;S.alive[i]=false;d.push(i);log(`${when()}：${nm(i)}（${R(i).n}）${CAUSE[cause]}`);
+ const k=key(i);
+ if((k==='hunter'||k==='wolfking')&&!['poison','explode','love','charm','duel'].includes(cause))S.shots.push(i);
+ if(S.sheriff===i)S.badge=i;
+ if(S.lovers&&S.lovers.includes(i))die(S.lovers.find(x=>x!==i),'love',d);
+ if(k==='wolfbeauty'&&S.charm!=null)die(S.charm,'charm',d);
+}
+function checkWin(){
+ const al=seats(i=>S.alive[i]);
+ const cross=S.lovers&&(R(S.lovers[0]).t==='wolf')!==(R(S.lovers[1]).t==='wolf');
+ const third=new Set(seats(i=>R(i).t==='third'));
+ if(cross){S.lovers.forEach(i=>third.add(i));seats(i=>key(i)==='cupid').forEach(i=>third.add(i))}
+ const tAl=al.filter(i=>third.has(i));
+ const w=al.filter(i=>!third.has(i)&&R(i).t==='wolf').length;
+ const allG=seats(i=>!third.has(i)&&R(i).t==='good');
+ const gods=allG.filter(i=>R(i).k!=='v'),vils=allG.filter(i=>R(i).k==='v');
+ const gA=gods.filter(i=>S.alive[i]).length,vA=vils.filter(i=>S.alive[i]).length;
+ let win=null;
+ if(tAl.length&&tAl.length===al.length)win='第三方获胜';
+ else if(!tAl.length&&w===0)win='好人阵营获胜';
+ else if(!tAl.length&&(S.rules.tucheng?gA+vA===0:((gods.length&&gA===0)||(vils.length&&vA===0))))win='狼人阵营获胜';
+ else if(!al.length)win='同归于尽，平局';
+ if(win){S.winner=win;S.phase='end';say(win)}
+ return win;
+}
+function vNight(){
+ const head=`${top()}<p class="mute c">第 ${S.night} 夜</p>`;
+ if(S.nstage==='dark')return `${head}<div class="c fade">${moon()}<p class="big">天黑请闭眼</p><p class="mute">所有人闭眼，等语音叫醒你的身份。</p>${btn('next','继续（卡住时用）','wide')}</div>`;
+ const st=S.steps[S.si];
+ if(S.nstage==='closing')return `${head}<div class="c fade">${moon()}<p class="big">${esc(st.r)}请闭眼</p>${btn('next','继续（卡住时用）','wide')}</div>`;
+ const h=`${head}<div class="fade"><p class="big">${esc(st.r)}请睁眼</p>`;
+ if(st.fake)return `${h}<p class="c mute" style="margin-top:20px">（此身份不需要操作，几秒后自动继续）</p>${btn('fin','继续','wide')}</div>`;
+ return h+(VIEW[st.k.startsWith('c:')?'custom':st.k](st))+'</div>';
+}
+const one=()=>U.sel[0];
+const VIEW={
+ cupid(){if(S.lovers)return `<div class="res">${list(S.lovers)}</div><p class="c">请轻拍这两位玩家的肩膀，然后闭眼。</p>${btn('fin','我拍完了，闭眼','pri wide')}`;
+  return `<p class="c">选择两名玩家成为情侣（可以选自己）</p>${grid(i=>S.alive[i],2)}${btn('link',U.sel.length===2?`连接 ${U.sel[0]+1} 号和 ${U.sel[1]+1} 号`:'请选两人','pri wide',U.sel.length!==2)}`},
+ lovers(){return `<p class="c">被丘比特拍到的两位请看屏幕：</p><div class="res">${list(S.lovers)}</div><p class="c mute">你们是情侣，一方出局另一方殉情。</p>${btn('fin','确认了，闭眼','pri wide')}`},
+ guard(){return `<p class="c">${S.lastGuard!=null?`昨晚守了 ${S.lastGuard+1} 号，今晚不能再守他`:'可以守自己'}</p>${grid(i=>S.alive[i]&&i!==S.lastGuard)}<div class="row">${btn('guard',one()!=null?`守护 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('guardNone','空守')}</div>`},
+ wolves(){return `<p class="c">狼队：${list(pack())}</p>${grid(i=>S.alive[i])}<div class="row">${btn('kill',one()!=null?`击杀 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('noKill','空刀')}</div>`},
+ beauty(){const b=aliveOf('wolfbeauty')[0];return `<p class="c">魅惑的人会在你出局时殉情</p>${grid(i=>S.alive[i]&&i!==b)}<div class="row">${btn('charm',one()!=null?`魅惑 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('fin','不魅惑')}</div>`},
+ witch(){
+  const w=aliveOf('witch')[0],k=S.tn.kill;
+  if(U.ws==='poison')return `<p class="c">选择要毒的玩家</p>${grid(i=>S.alive[i]&&i!==w)}<div class="row">${btn('poison',one()!=null?`毒 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('wback','返回')}</div>`;
+  const info=S.potion.save?(k==null?'今晚没有人被刀':`今晚被刀的是 <b>${esc(nm(k))}</b>`):'解药已用完，今晚不告知刀口';
+  const canSave=S.potion.save&&k!=null&&(k!==w||S.rules.selfSave);
+  return `<div class="res" style="font-size:24px">${info}</div><p class="c mute">每晚最多用一瓶药。解药：${S.potion.save?'有':'已用'}；毒药：${S.potion.poison?'有':'已用'}</p>
+  ${S.potion.save&&k!=null?btn('save',k===w&&!S.rules.selfSave?'不能自救':`用解药救 ${k+1} 号`,'pri wide',!canSave):''}
+  ${S.potion.poison?btn('wpoison','使用毒药','wide'):''}${btn('fin','今晚不用药','wide')}`},
+ seer(){const s=aliveOf('seer')[0];if(U.res!=null)return `<div class="res ${isWolfCheck(U.res)?'w':'g'}">${U.res+1} 号是${isWolfCheck(U.res)?'狼人':'好人'}</div>${btn('fin','看完了，闭眼','pri wide')}`;
+  return `${grid(i=>S.alive[i]&&i!==s)}${btn('check',one()!=null?`查验 ${one()+1} 号`:'选择一人','pri wide',one()==null)}`},
+ gargoyle(){const g=aliveOf('gargoyle')[0],solo=!pack().length;
+  if(U.res==null)return `${grid(i=>S.alive[i]&&i!==g)}${btn('check',one()!=null?`查验 ${one()+1} 号`:'选择一人','pri wide',one()==null)}`;
+  const r=`<div class="res">${U.res+1} 号是 ${esc(R(U.res).n)}</div>`;
+  if(!solo)return r+btn('fin','看完了，闭眼','pri wide');
+  if(U.gk!==1)return r+`<p class="c">其他狼人已全部出局，今晚由你刀人。</p>`+btn('gk','去刀人','pri wide');
+  return `<p class="c">选择今晚要击杀的玩家</p>${grid(i=>S.alive[i])}<div class="row">${btn('kill',one()!=null?`击杀 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('noKill','空刀')}</div>`},
+ gravekeeper(){const e=S.lastExiled;return `<div class="res ${e==null?'':isWolfCheck(e)?'w':'g'}" style="font-size:24px">${e==null?'昨天没有人被放逐':`昨天被放逐的 ${e+1} 号是${isWolfCheck(e)?'狼人':'好人'}`}</div>${btn('fin','看完了，闭眼','pri wide')}`},
+ hunter(){return gun('hunter')},wolfking(){return gun('wolfking')},
+ custom(st){const c=role(st.k.slice(2));return `<p class="c mute">${esc(c.d||'')}</p>${grid(i=>S.alive[i])}<div class="row">${btn('crec',one()!=null?`选择 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('fin','不行动')}</div>`}
+};
+const gun=k=>{const s=aliveOf(k)[0],ok=S.tn.poison!==s;return `<div class="res ${ok?'g':'w'}">今晚开枪状态：${ok?'可以开枪':'不能开枪'}</div>${btn('fin','看完了，闭眼','pri wide')}`};
+
+/* ---------- 白天 ---------- */
+function vDay(){
+ const modes=[['vote','放逐投票'],['shoot','开枪'],['explode','自爆'],...(has('knight')&&!S.knightUsed?[['duel','骑士决斗']]:[]),['sheriff','警长'],['manual','手动调整']];
+ let body='';const m=S.mode;
+ if(m==='vote'){body=S.dayOver?'<p class="mute">今天的放逐已经结束。</p>':`<p>投票结束后选出被放逐的玩家${S.sheriff!=null&&S.alive[S.sheriff]?`（警长 ${S.sheriff+1} 号算 1.5 票）`:''}${S.noVote?.length?`；白痴 ${list(S.noVote)} 没有投票权`:''}</p>${grid(i=>S.alive[i])}<div class="row">${btn('exile',one()!=null?`放逐 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('noExile','平票 / 无人出局')}</div>`}
+ if(m==='shoot'){body=U.shooter==null?`<p>出局的玩家如果有开枪技能，先选自己的号码</p>${grid(i=>!S.alive[i])}${btn('shooter','确认是我','pri wide',one()==null)}`:`<p>${U.shooter+1} 号开枪，选择要带走的玩家</p>${grid(i=>S.alive[i])}<div class="row">${btn('shoot',one()!=null?`带走 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('noShoot','不开枪')}</div>`}
+ if(m==='explode'){body=U.boomer==null?`<p>要自爆的狼人选自己的号码。自爆后跳过放逐，直接进入黑夜。</p>${grid(i=>S.alive[i])}${btn('explode','确认自爆','pri wide',one()==null)}`:`<p>白狼王 ${U.boomer+1} 号自爆，选择要带走的玩家</p>${grid(i=>S.alive[i]&&i!==U.boomer)}<div class="row">${btn('boom',one()!=null?`带走 ${one()+1} 号`:'选择一人','pri',one()==null)}${btn('boomNone','不带人')}</div>`}
+ if(m==='duel'){body=U.kn==null?`<p>骑士选自己的号码翻牌</p>${grid(i=>S.alive[i])}${btn('knight','确认我是骑士','pri wide',one()==null)}`:`<p>骑士 ${U.kn+1} 号，选择决斗对象</p>${grid(i=>S.alive[i]&&i!==U.kn)}${btn('duel',one()!=null?`和 ${one()+1} 号决斗`:'选择一人','pri wide',one()==null)}`}
+ if(m==='sheriff'){body=S.badge!=null?`<p>警长 ${S.badge+1} 号出局，移交警徽给：</p>${grid(i=>S.alive[i])}<div class="row">${btn('passBadge','移交','pri',one()==null)}${btn('tearBadge','撕毁警徽')}</div>`:`<p>当前警长：${S.sheriff!=null&&S.alive[S.sheriff]?esc(nm(S.sheriff)):'无'}</p>${grid(i=>S.alive[i])}<div class="row">${btn('setSheriff','设为警长','pri',one()==null)}${btn('noSheriff','没有警长')}</div>`}
+ if(m==='manual'){body=`<p class="mute">规则没覆盖的情况（例如自定义身份的效果）在这里手动改生死。</p>${grid(()=>true)}<div class="row">${btn('mKill','让他出局','',one()==null||!S.alive[one()])}${btn('mRevive','让他复活','',one()==null||S.alive[one()])}</div>`}
+ const tm=U.left!=null?`${Math.floor(U.left/60)}:${String(U.left%60).padStart(2,'0')}`:'—';
+ return `${top()}<div class="fade"><p class="mute c">第 ${S.night} 天 · 白天</p>${moon(1)}
+ ${S.msg?`<div class="msg">${esc(S.msg)}</div>`:''}
+ ${S.badge!=null&&m!=='sheriff'?`<div class="msg">警长出局，请到“警长”里移交或撕毁警徽</div>`:''}
+ <div class="panel"><div class="chips">${modes.map(([k,l])=>`<button class="${m===k?'on':''}" data-act="mode" data-v="${k}">${l}</button>`).join('')}</div>${body}</div>
+ <div class="panel"><p class="mute" style="margin:0">发言计时</p><div class="timer" id="tm">${tm}</div><div class="row">${btn('tm','60 秒','',false,'60')}${btn('tm','90 秒','',false,'90')}${btn('tm','120 秒','',false,'120')}${btn('tm','停','',false,'0')}</div></div>
+ ${btn('night','进入黑夜',S.dayOver?'pri wide':'wide')}</div>`;
+}
+function afterDay(d,msg,over){S.recent=d;S.msg=msg;if(over)S.dayOver=true;U={sel:[],max:1};say(msg);checkWin()}
+
+/* ---------- 结束 / 上帝视角 ---------- */
+function godTable(){return `<table><tr><th>座位</th><th>身份</th><th>状态</th></tr>${S.roles.map((k,i)=>`<tr><td>${esc(nm(i))}</td><td>${esc(R(i).n)}${S.lovers&&S.lovers.includes(i)?' · 情侣':''}${S.sheriff===i?' · 警长':''}</td><td>${S.alive[i]?'存活':'出局'}</td></tr>`).join('')}</table><h2>记录</h2><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>暂无</li>'}</ul>`}
+function vEnd(){return `<div class="c fade">${moon(1)}<p class="big">${esc(S.winner)}</p>${S.msg?`<p class="mute">${esc(S.msg)}</p>`:''}</div><div class="panel">${godTable()}</div>${btn('again','同样的板子再来一局','pri wide')}${btn('restart','回到设置','wide')}`}
+
+function render(){
+ save();
+ let h={setup:vSetup,deal:vDeal,ready:vReady,night:vNight,day:vDay,end:vEnd}[S.phase]();
+ if(U.modal)h+=`<div class="modal"><div>${U.modal}</div></div>`;
+ app.innerHTML=h;
+}
+function deal(){
+ const pool=[];[...ORDER,...S.custom.map(c=>c.id)].forEach(k=>{for(let j=0;j<(S.counts[k]||0);j++)pool.push(k)});
+ for(let i=pool.length-1;i>0;i--){const j=rnd(i+1);[pool[i],pool[j]]=[pool[j],pool[i]]}
+ Object.assign(S,{roles:pool,names:S.namesText.split('\n').map(s=>s.trim()).slice(0,S.n),alive:pool.map(()=>true),night:0,log:[],potion:{save:true,poison:true},lastGuard:null,lovers:null,charm:null,lastExiled:null,exiledToday:null,noVote:[],idiotShown:false,knightUsed:false,sheriff:null,badge:null,shots:[],msg:'',phase:'deal',di:0,show:false});
+ U={sel:[],max:1};render();
+}
+const A={
+ n:v=>{S.n=Math.max(5,Math.min(20,S.n+ +v))},
+ preset:v=>{S.preset=v;S.counts={...PRESETS[v]};S.n=15},
+ cnt:v=>{const[k,d]=v.split('|');S.counts[k]=Math.max(0,(S.counts[k]||0)+ +d);S.preset=''},
+ addc:()=>{const n=document.getElementById('cn').value.trim();if(!n)return;const k=document.getElementById('ct').value;
+  S.custom.push({id:'c'+Date.now(),n,t:k==='w'?'wolf':k==='x'?'third':'good',k:k==='v'?'v':k==='w'?'w':'g',seer:document.getElementById('cs').value||undefined,wake:document.getElementById('cw').checked,first:document.getElementById('cf').checked,d:document.getElementById('cd').value.trim()})},
+ delc:v=>{S.custom=S.custom.filter(c=>c.id!==v);delete S.counts[v]},
+ start:deal,
+ reveal:()=>{S.show=true},
+ hide:()=>{S.show=false;S.di++;if(S.di>=S.n)S.phase='ready'},
+ night:()=>{startNight();return 1},
+ next:()=>{tok++;if(S.nstage==='dark'||S.nstage==='closing')nextStep();return 1},
+ fin:()=>{tok++;finishStep();return 1},
+ pick:v=>{const i=+v;if(U.max===1)U.sel=U.sel[0]===i?[]:[i];else{U.sel=U.sel.includes(i)?U.sel.filter(x=>x!==i):[...U.sel,i].slice(-U.max)}},
+ link:()=>{S.lovers=[...U.sel];log(`第1夜：丘比特连接 ${nm(S.lovers[0])} 和 ${nm(S.lovers[1])}`);U.sel=[]},
+ guard:()=>{S.tn.guard=one();log(`${when()}：守卫守护 ${nm(one())}`);finishStep();return 1},
+ guardNone:()=>{S.tn.guard=null;log(`${when()}：守卫空守`);finishStep();return 1},
+ kill:()=>{S.tn.kill=one();log(`${when()}：狼人击杀 ${nm(one())}`);finishStep();return 1},
+ noKill:()=>{S.tn.kill=null;log(`${when()}：狼人空刀`);finishStep();return 1},
+ charm:()=>{S.charm=one();log(`${when()}：狼美人魅惑 ${nm(one())}`);finishStep();return 1},
+ save:()=>{S.tn.save=true;S.potion.save=false;log(`${when()}：女巫用解药救 ${nm(S.tn.kill)}`);finishStep();return 1},
+ wpoison:()=>{U.ws='poison';U.sel=[]},wback:()=>{U.ws=null;U.sel=[]},
+ poison:()=>{S.tn.poison=one();S.potion.poison=false;log(`${when()}：女巫毒 ${nm(one())}`);finishStep();return 1},
+ check:()=>{U.res=one();U.sel=[];const st=S.steps[S.si];log(`${when()}：${st.r}查验 ${nm(U.res)} → ${st.k==='gargoyle'?R(U.res).n:isWolfCheck(U.res)?'狼人':'好人'}`)},
+ gk:()=>{U.gk=1},
+ crec:()=>{const st=S.steps[S.si];log(`${when()}：${st.r}选择了 ${nm(one())}`);finishStep();return 1},
+ mode:v=>{S.mode=v;U={sel:[],max:1,left:U.left}},
+ exile:()=>{const i=one();S.exiledToday=i;
+  if(key(i)==='idiot'&&!S.idiotShown){S.idiotShown=true;S.noVote.push(i);log(`${when()}：${nm(i)} 被放逐，翻牌白痴免死`);afterDay([],`${i+1} 号翻牌：白痴，免于出局，之后没有投票权`,1)}
+  else{const d=[];die(i,'vote',d);afterDay(d,`${i+1} 号被放逐`+(d.length>1?`，${d.slice(1).map(x=>x+1+'号').join('、')}随之出局`:''),1)}},
+ noExile:()=>{afterDay([],'今天无人出局',1)},
+ shooter:()=>{const i=one();if(S.shots.includes(i)){U.shooter=i;U.sel=[]}else{S.msg=`${i+1} 号现在不能开枪`;U.sel=[]}},
+ shoot:()=>{const s=U.shooter,t=one();S.shots=S.shots.filter(x=>x!==s);const d=[];die(t,'shot',d);U.shooter=null;afterDay(d,`${s+1} 号开枪带走 ${t+1} 号`+(d.length>1?`，${d.slice(1).map(x=>x+1+'号').join('、')}随之出局`:''),0)},
+ noShoot:()=>{S.shots=S.shots.filter(x=>x!==U.shooter);S.msg=`${U.shooter+1} 号选择不开枪`;U.shooter=null;U.sel=[]},
+ explode:()=>{const i=one(),k=key(i);
+  if(R(i).t!=='wolf'||k==='gargoyle'||k==='wolfbeauty'){S.msg=`${i+1} 号不能自爆`;U.sel=[];return}
+  if(k==='whitewolf'){U.boomer=i;U.sel=[];return}
+  const d=[];die(i,'explode',d);afterDay(d,`${i+1} 号自爆，跳过今天的放逐，请进入黑夜`,1)},
+ boom:()=>{const b=U.boomer,t=one(),d=[];die(b,'explode',d);die(t,'boom',d);U.boomer=null;afterDay(d,`白狼王 ${b+1} 号自爆并带走 ${t+1} 号，请进入黑夜`,1)},
+ boomNone:()=>{const b=U.boomer,d=[];die(b,'explode',d);U.boomer=null;afterDay(d,`${b+1} 号自爆，请进入黑夜`,1)},
+ knight:()=>{const i=one();if(key(i)==='knight'){U.kn=i;U.sel=[]}else{S.msg=`${i+1} 号不是骑士`;U.sel=[]}},
+ duel:()=>{const k=U.kn,t=one(),d=[];S.knightUsed=true;U.kn=null;S.mode='vote';
+  if(R(t).t==='wolf'){die(t,'duel',d);afterDay(d,`${t+1} 号是狼人，被骑士决斗出局，立即进入黑夜`,1)}
+  else{die(k,'duel',d);afterDay(d,`${t+1} 号是好人，骑士 ${k+1} 号以死谢罪`,0)}},
+ setSheriff:()=>{S.sheriff=one();S.msg=`${one()+1} 号当选警长`;U.sel=[]},
+ noSheriff:()=>{S.sheriff=null;U.sel=[]},
+ passBadge:()=>{S.sheriff=one();S.badge=null;S.msg=`警徽移交给 ${one()+1} 号`;U.sel=[]},
+ tearBadge:()=>{S.sheriff=null;S.badge=null;S.msg='警徽被撕毁';U.sel=[]},
+ mKill:()=>{const d=[];die(one(),'manual',d);afterDay(d,`${one()+1} 号被手动设为出局`,0)},
+ mRevive:()=>{S.alive[one()]=true;log(`${when()}：${nm(one())} 被手动复活`);U.sel=[]},
+ tm:v=>{if(tInt)clearInterval(tInt);tInt=null;if(+v===0){U.left=null;return}U.left=+v;
+  tInt=setInterval(()=>{U.left--;const e=document.getElementById('tm');if(U.left<=0){clearInterval(tInt);tInt=null;U.left=0;beep();say('时间到')}if(e)e.textContent=`${Math.floor(U.left/60)}:${String(U.left%60).padStart(2,'0')}`},1000)},
+ voice:()=>{S.rules.voice=!S.rules.voice;try{speechSynthesis.cancel()}catch(e){}},
+ god:()=>{U.modal=`<h2 style="margin-top:0">上帝视角</h2><p class="mute">会看到所有人的身份。只在游戏结束、或有人不玩只当主持时打开。</p><div class="row">${btn('godShow','我确定要看','pri')}${btn('close','取消')}</div>`},
+ godShow:()=>{U.modal=`<h2 style="margin-top:0">上帝视角</h2>${godTable()}${btn('close','关闭','pri wide')}`},
+ close:()=>{U.modal=null},
+ restart:()=>{U.modal=`<h2 style="margin-top:0">回到设置？</h2><p class="mute">当前这局会结束，板子设置会保留。</p><div class="row">${btn('doRestart','确定','pri')}${btn('close','取消')}</div>`},
+ doRestart:()=>{tok++;U={sel:[],max:1};S.phase='setup'},
+ again:()=>{deal();return 1}
+};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(!f)return;if(!f(b.dataset.v))render()});
+app.addEventListener('change',e=>{const r=e.target.dataset.rule;if(r){S.rules[r]=e.target.checked;save()}});
+app.addEventListener('input',e=>{if(e.target.id==='names'){S.namesText=e.target.value;save()}});
+render();
+}
+</script></body></html>
